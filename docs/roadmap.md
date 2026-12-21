@@ -4,10 +4,11 @@ Advance by demonstrations. All five phases are planned.
 
 ## 1. Foundation and business simulation
 
-- [ ] Add a typed read-only investigation use case, provider ports and in-memory adapters for the [sample order](../fixtures/duplicate-payment.json).
-- [ ] Test replayed events, repeated capture IDs, authorization holds, prior refunds and mismatched ownership.
-- [ ] Introduce FastAPI, PostgreSQL, Alembic, OIDC, workspace isolation, signed intake, a transactional outbox and CI.
-- [ ] Create seeded support scenarios and reserve a held-out evaluation set.
+- [x] Add a typed read-only investigation use case, provider ports and in-memory adapters for the [sample order](../fixtures/duplicate-payment.json).
+- [x] Test replayed events, repeated capture IDs, authorization holds, prior refunds and mismatched ownership.
+- [x] Add FastAPI, PostgreSQL migrations, access token verification, workspace roles, signed intake, transactional outbox storage and a CI workflow.
+- [ ] Connect case reads to verified merchant evidence, provision workspace memberships and validate the complete flow against PostgreSQL.
+- [x] Create seeded support scenarios and reserve a held-out evaluation set.
 
 **Exit test** — Replay the same message twice. One case should contain two issues. A second workspace must have no access.
 

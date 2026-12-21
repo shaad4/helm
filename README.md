@@ -2,7 +2,7 @@
 
 Helm is an open-source project for investigating e-commerce support cases across orders, payments and delivery records.
 
-**Status · Design and fixtures.** The first milestone is a reproducible, read-only investigation with synthetic data. The application and agent runtime are still planned.
+**Phase 1 · In development.** Try the read-only investigation with synthetic data. The API also accepts signed messages and supports authenticated case reads. The investigation runs separately from the API. Agent orchestration and payment execution are future work.
 
 ## One complaint, two independent issues
 
@@ -22,10 +22,14 @@ A confirmed refund would resolve only the payment issue. Closing a case requires
 ```sh
 git clone https://github.com/shaad4/helm.git
 cd helm
-python3 -m json.tool fixtures/duplicate-payment.json
+uv sync --locked
+PYTHONPATH=src uv run python -m helm.demo
+uv run pytest -q
 ```
 
-This prints the synthetic scenario. No API keys or live integrations are required.
+Use Python 3.12 and [uv](https://docs.astral.sh/uv/). The demo should report two captures, P2 flagged for review, and an open delivery issue. It requires no credentials. The concurrency test runs only against a disposable PostgreSQL instance.
+
+See the [development guide](docs/development.md) for API configuration, test commands and scenario generation.
 
 ## Proposed architecture
 
@@ -50,7 +54,7 @@ The planned backend is a feature-based Python modular monolith with independent 
 ## Project guide
 
 - [Five-phase roadmap](docs/roadmap.md)
-- [Development conventions for Codex](AGENTS.md)
+- [Engineering guidelines](AGENTS.md)
 - [Contributing](CONTRIBUTING.md)
 
 ## License

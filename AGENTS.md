@@ -19,3 +19,9 @@ Read README.md and docs/roadmap.md before changing code. Deliver one reviewable 
 ## Definition of done
 
 Add targeted tests for success, a failure and a replay where applicable. Run the available test, type and lint checks. Report commands, results and any skipped checks. Explain the execution path and one trade-off. Update public documentation when behaviour changes. Keep proposed features distinct from shipped functionality.
+
+## Commit style
+
+- Commit each tested behaviour separately using Conventional Commits.
+- Use a lowercase type, optional scope and imperative summary, for example `feat(cases): preserve open delivery disputes` or `test(auth): reject membership from another workspace`.
+- Describe the project change. Keep tool branding, generation notes and assistant signatures out of messages, branches, source and documentation.
