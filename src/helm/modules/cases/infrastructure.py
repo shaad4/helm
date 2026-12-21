@@ -202,3 +202,31 @@ def ingest(engine: Engine, workspace: UUID, connection: UUID, event: Inbound) ->
             )
         )
         return Receipt(case)
+
+
+def case_detail(
+    engine: Engine, workspace: UUID, case_id: UUID, issuer: str, subject: str
+) -> dict[str, Any] | None:
+    with engine.begin() as conn:
+        tenant(conn, workspace)
+        role = conn.scalar(
+            sa.select(members.c.role).filter_by(
+                workspace_id=workspace, issuer=issuer, subject=subject
+            )
+        )
+        if role not in {"operator", "supervisor"}:
+            raise PermissionError
+        statement = (
+            sa.select(cases.c.id, cases.c.status, cases.c.order_ref, messages.c.body)
+            .select_from(cases.join(messages))
+            .where(cases.c.workspace_id == workspace, cases.c.id == case_id)
+        )
+        case = conn.execute(statement).mappings().one_or_none()
+        if case is None:
+            return None
+        query = (
+            sa.select(issues.c.kind, issues.c.state)
+            .where(issues.c.workspace_id == workspace, issues.c.case_id == case_id)
+            .order_by(issues.c.kind)
+        )
+        return {**case, "issues": [dict(row) for row in conn.execute(query).mappings()]}

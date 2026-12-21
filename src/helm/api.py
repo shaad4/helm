@@ -4,16 +4,19 @@ import hmac
 import os
 import time
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Literal
 from uuid import UUID
 
+import jwt
 import sqlalchemy as sa
 from fastapi import FastAPI, Header, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from starlette.concurrency import run_in_threadpool
 
+from helm.auth import AccessVerifier
 from helm.modules.cases.application import Conflict, Inbound, Receipt
-from helm.modules.cases.infrastructure import cases, ingest
+from helm.modules.cases.infrastructure import case_detail, cases, ingest
 
 
 @dataclass(frozen=True)
@@ -41,7 +44,9 @@ class Message(BaseModel):
         return Inbound(**self.model_dump())
 
 
-def build_app(engine: sa.Engine, channels: dict[UUID, Channel]) -> FastAPI:
+def build_app(
+    engine: sa.Engine, channels: dict[UUID, Channel], verifier: AccessVerifier | None = None
+) -> FastAPI:
     app = FastAPI(title="Helm | Phase 1")
 
     @app.get("/health")
@@ -93,6 +98,25 @@ def build_app(engine: sa.Engine, channels: dict[UUID, Channel]) -> FastAPI:
         except Conflict:
             raise HTTPException(409, "Conflicting message or customer identity") from None
 
+    @app.get("/v1/workspaces/{workspace_id}/cases/{case_id}")
+    def read_case(
+        workspace_id: UUID, case_id: UUID, authorization: str = Header(default="")
+    ) -> dict[str, object]:
+        scheme, _, token = authorization.partition(" ")
+        if verifier is None or scheme.lower() != "bearer" or not token:
+            raise HTTPException(401, "Bearer access token required")
+        try:
+            subject = verifier.subject(token)
+        except jwt.InvalidTokenError:
+            raise HTTPException(401, "Invalid access token") from None
+        try:
+            result = case_detail(engine, workspace_id, case_id, verifier.issuer, subject)
+        except PermissionError:
+            raise HTTPException(403, "Operator role required") from None
+        if result is None:
+            raise HTTPException(404, "Case not found")
+        return result
+
     return app
 
 
@@ -101,4 +125,9 @@ def create_app() -> FastAPI:
         os.environ["DATABASE_URL"], pool_pre_ping=True, hide_parameters=True
     )
     channel = Channel(UUID(os.environ["WORKSPACE_ID"]), os.environ["WEBHOOK_SECRET"].encode())
-    return build_app(engine, {UUID(os.environ["CONNECTION_ID"]): channel})
+    verifier = AccessVerifier(
+        os.environ["OIDC_ISSUER"],
+        os.environ["OIDC_AUDIENCE"],
+        Path(os.environ["OIDC_PUBLIC_KEY_FILE"]).read_text(),
+    )
+    return build_app(engine, {UUID(os.environ["CONNECTION_ID"]): channel}, verifier)
