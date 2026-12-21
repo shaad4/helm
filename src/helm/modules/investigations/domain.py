@@ -63,3 +63,21 @@ def inspect_payments(
     if any(r.capture_id in captures and r.status != "failed" for r in refunds):
         return Finding(count, None, "refund_recorded")
     return Finding(count, next(reversed(captures)), "possible_duplicate")
+
+
+@dataclass(frozen=True)
+class Shipment:
+    id: str
+    order_id: str
+    status: str
+    disputed: bool
+    proof_of_delivery: str | None
+
+
+@dataclass(frozen=True)
+class Snapshot:
+    workspace: str
+    order: Order
+    payment_events: tuple[PaymentEvent, ...]
+    refunds: tuple[Refund, ...]
+    shipment: Shipment
