@@ -1,0 +1,56 @@
+{
+  "scenario_id": "duplicate-payment-and-disputed-delivery",
+  "synthetic": true,
+  "workspace": "demo-store",
+  "verified_customer_id": "C1",
+  "order": {
+    "id": "O-2048",
+    "customer_id": "C1",
+    "invoice_id": "I1",
+    "amount_minor": 7500000,
+    "currency": "INR",
+    "split_tender": false
+  },
+  "payment_events": [
+    {
+      "id": "event-P1",
+      "capture_id": "P1",
+      "order_id": "O-2048",
+      "status": "captured",
+      "amount_minor": 7500000,
+      "currency": "INR"
+    },
+    {
+      "id": "event-P2",
+      "capture_id": "P2",
+      "order_id": "O-2048",
+      "status": "captured",
+      "amount_minor": 7500000,
+      "currency": "INR"
+    },
+    {
+      "id": "event-P2",
+      "capture_id": "P2",
+      "order_id": "O-2048",
+      "status": "captured",
+      "amount_minor": 7500000,
+      "currency": "INR"
+    }
+  ],
+  "refunds": [],
+  "shipment": {
+    "id": "S1",
+    "order_id": "O-2048",
+    "status": "delivered",
+    "disputed": true,
+    "proof_of_delivery": null
+  },
+  "expected": {
+    "unique_capture_count": 2,
+    "review_capture_id": "P2",
+    "requires_approval": true,
+    "delivery_issue": "open",
+    "case_closed": false,
+    "external_writes": 0
+  }
+}
